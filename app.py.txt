@@ -1,0 +1,130 @@
+import streamlit as st
+from dataclasses import dataclass
+
+# ---------- Config ----------
+APP_TITLE = "Home Manager — V1"
+APP_ICON = "🏠"
+
+st.set_page_config(page_title=APP_TITLE, page_icon=APP_ICON, layout="wide")
+
+# ---------- Models ----------
+@dataclass
+class User:
+    id: int
+    name: str
+    role: str
+    is_decision_maker: bool
+
+@dataclass
+class Household:
+    id: int
+    name: str
+    code: str
+
+SEED_HOUSEHOLD = Household(id=1, name="Regency Park 2", code="RP2")
+SEED_USERS = [
+    User(1, "Abhishek", "Admin", True),
+    User(2, "Partner", "Decision Maker", True),
+    User(3, "Member 1", "Member", False),
+    User(4, "Member 2", "Member", False),
+]
+
+# ---------- State helpers ----------
+def init_state():
+    if "household" not in st.session_state:
+        st.session_state.household = None
+    if "user" not in st.session_state:
+        st.session_state.user = None
+    if "page" not in st.session_state:
+        st.session_state.page = "Home"
+
+def is_logged_in():
+    return st.session_state.household is not None and st.session_state.user is not None
+
+def logout():
+    st.session_state.household = None
+    st.session_state.user = None
+    st.session_state.page = "Home"
+
+def top_bar():
+    cols = st.columns([1, 2, 1])
+    with cols[0]:
+        st.caption("🏠 Home Manager")
+    with cols[1]:
+        hh = st.session_state.household
+        user = st.session_state.user
+        if hh and user:
+            st.caption(f"Household: **{hh.name}**  |  User: **{user.name}**")
+        else:
+            st.caption("Not logged in")
+    with cols[2]:
+        if is_logged_in():
+            if st.button("Log out", use_container_width=True):
+                logout()
+                st.rerun()
+
+# ---------- UI ----------
+init_state()
+top_bar()
+
+st.sidebar.title("Navigation")
+pages = ["Home", "Today", "Meal Planner", "Shopping List", "Tasks", "Decisions", "Recipes"]
+st.session_state.page = st.sidebar.radio("Go to", pages, index=pages.index(st.session_state.page))
+
+st.title("🏠 Home Manager — V1")
+
+# ---------- Login ----------
+if not is_logged_in():
+    st.subheader("Quick start (V1 login)")
+    st.info("No passwords in V1. Pick household + user. DB comes in Move 2.")
+
+    st.session_state.household = SEED_HOUSEHOLD
+    user_name = st.selectbox("Select user", [u.name for u in SEED_USERS], index=0)
+    selected_user = next(u for u in SEED_USERS if u.name == user_name)
+
+    if st.button("Enter", type="primary"):
+        st.session_state.user = selected_user
+        st.success(f"Welcome, {selected_user.name}.")
+        st.rerun()
+
+    st.stop()
+
+# ---------- Pages ----------
+page = st.session_state.page
+
+if page == "Home":
+    st.success("You’re in. This is Move 1 (skeleton).")
+    st.markdown("""
+### What works right now
+- Session (household + user)
+- Sidebar navigation
+- Logout
+
+### Next
+Move 2 = SQLite + models + seed data
+Move 3 = build features page-by-page
+""")
+
+elif page == "Today":
+    st.header("Today")
+    st.write("Placeholder — meals + tasks + quick shopping list (Move 3).")
+
+elif page == "Meal Planner":
+    st.header("Meal Planner")
+    st.write("Placeholder — weekly grid + auto-fill rules (Move 3).")
+
+elif page == "Shopping List":
+    st.header("Shopping List")
+    st.write("Placeholder — generate + WhatsApp copy (Move 3).")
+
+elif page == "Tasks":
+    st.header("Tasks")
+    st.write("Placeholder — recurring tasks + checkoff (Move 3).")
+
+elif page == "Decisions":
+    st.header("Decisions")
+    st.write("Placeholder — capture A/B/C decisions + log (Move 3).")
+
+elif page == "Recipes":
+    st.header("Recipes")
+    st.write("Placeholder — recipe CRUD + ingredients (Move 3).")
